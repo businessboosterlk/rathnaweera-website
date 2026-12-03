@@ -34,8 +34,8 @@ const sample = (html.match(/>SAMPLE</g) || []).length, ph = (html.match(/class="
 ok('SAMPLE labels kept (' + sample + ')', sample >= 14);
 ok('gold dashed placeholders kept (' + ph + ')', ph >= 40);
 const shots = (html.match(/<img[^>]*class="shot[ "]/g) || []).length, waits = (html.match(/class="shot shot-wait/g) || []).length, foci = (html.match(/style="object-position:/g) || []).length;
-ok('every scene picture is on the page (' + shots + ' pictures, ' + waits + ' stand in plates)', shots >= 24 && waits === 0);
-ok('six pictures keep their focus point (' + foci + ')', foci === 6);
+ok('every scene picture is on the page (' + shots + ' pictures, ' + waits + ' stand in plates)', shots >= 18 && waits === 0);
+ok('two pictures keep their focus point (' + foci + ')', foci === 2);
 /* the plane is a flat picture: all round the ring it is never drawn squashed thinner than half its width, it fades
    out through each of the two flips and it rests at full strength (read off the same pose() the page flies) */
 {

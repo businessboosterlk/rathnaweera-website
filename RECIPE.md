@@ -21,8 +21,8 @@ round a ring, in front of the globe on the near half, smaller and behind it on t
 it narrows to no less than half its width and fades through the flip and it can never rest inside a turn (6 Nov 2026).
 The page, top to bottom: a hero with a globe that turns by itself and a plane that flies its orbit only when the
 visitor scrolls; a navy strip of four facts whose words are measured to the centre of their boxes; a moving band of
-the six countries; six sample jobs with country chips; a world map where pressing a country lifts its picture card
-out of its own spot and a scroll, Escape, the sea or another country puts it back; How it works as seven stages that
+the six countries; six sample jobs with country chips; a map of the whole world with a line from Sri Lanka to the Middle East and six continents (3 Dec 2026, it was six Gulf countries) where pressing a place lifts its card
+out of its own spot and a scroll, Escape, the sea or another place puts it back; How it works as seven stages that
 play by themselves and can be pressed; an Am I ready checklist that carries into a two step application form that is
 a preview and sends nothing; Stay safe from fake agents with a certificate card; three guides; Who you will meet,
 built around photo frames; an FAQ; the two offices; a footer with the agency name set large.
@@ -68,7 +68,7 @@ the master. The plane cut-out (`01_aircraft_transparent.png`) has a blocky white
 keeps the handoff plane until a clean one is made (bb_pending 1400). Six pictures carry a focus point
 (`FOCUS` in `src/lib/img.js`) so a wide or upright slot keeps the subject in frame. To look at every picture in its
 real slot after a change, photograph the slots at 390 and 1440 and read the sheets before anything is pushed. `build-globe.mjs` makes `public/assets/earth.webp` (99 KB) and `build-map.mjs` makes
-`src/data/world-map.json` (42 KB) from Natural Earth data; both outputs are committed, so the deploy needs neither.
+`src/data/world-map.json` (56 KB) from Natural Earth data; both outputs are committed, so the deploy needs neither.
 Astro allows one dev server per repo: a second needs `--ignore-lock`.
 
 ## 4. Gates
@@ -176,7 +176,7 @@ and robots.txt. The agency holds the hosting, the domain and any form service in
 - A picture that is missing shows a navy plate with its icon and the file name to send; a real photo owed shows a PHOTO NEEDED frame | why: the real photos are still owed (bb_pending 1332) and a broken picture must never show | held by: src/styles/global.css#shot-wait
 - Every scene picture is on the page and none is a stand in | why: Thulaib made the pictures on 5 Nov 2026 and a master that goes missing must fail the build, not show a plate to a visitor | held by: scripts/check-dist.mjs#every scene picture is on the page
 - Nine pictures are cut to their clean middle before the master is made | why: ChatGPT padded a square scene out to 3:2 with a blurred copy of itself down both sides and the band showed in the slot | held by: scripts/prep-images.mjs#const CUT
-- Six pictures carry a focus point so the crop keeps the subject (tower tops on the map cards and the ticks and the camera in the upright guide cards) | why: a centred crop cut the Bahrain and Dubai tower tips and hid Kuwait's towers on the phone | held by: scripts/check-dist.mjs#six pictures keep their focus point
+- Two pictures carry a focus point so the crop keeps the subject (the ticks and the camera in the upright guide cards); the four country pictures left the page with the world map of 3 Dec 2026 | why: a centred crop cut the subject | held by: scripts/check-dist.mjs#two pictures keep their focus point
 - Below the desk layout a piece that would slide in from the side rises instead | why: the gutter is narrower than the slide, so the waiting piece stood past the screen edge, widened the page to 414 on a phone and 774 on a tablet and broke four taps | held by: src/styles/global.css#would stand past the screen edge
 - On a phone the hero, every section heading and its lead are centred; on a desk they start on the brand's left edge | why: BB's standing rule (Thulaib 29 Sep 2026) and his review point 9 | held by: src/styles/global.css#main section h2{text-align:center}
 - On a phone the boxed licence chip above the hero heading is hidden | why: a boxed chip above a centred heading is an AI tell and the navy strip right above already says it | held by: src/styles/global.css#main .hero .hero-chip{display:none}
@@ -190,7 +190,7 @@ and robots.txt. The agency holds the hosting, the domain and any form service in
 - No prefetch script: the build carries no fetch at all | why: a preview that sends nothing must not carry a script that reaches out, and a one page site has nothing to prefetch | held by: scripts/check-dist.mjs#XMLHttpRequest or sendBeacon in any built script
 - The numeral in the active stage ring is nudged a tenth of a pixel | why: optical.mjs read ring 3 at 0.65px off on the phone | held by: src/styles/stages.css#translateY(.1px)
 - How it works plays by itself, stops for good after the first press and says Step n of 7 | why: his review point 4; a sequence that keeps moving after a press fights the hand | held by: src/scripts/stages.js#data-st-play
-- The map is drawn by one writer from Natural Earth data, never by hand; a country's card closes on scroll, Escape, the sea or another country | why: his review point 3; hand-svg allows lib/worldmap.js for the same reason it allows lib/icon.js | held by: src/scripts/worldmap.js#Escape
+- The map is drawn by one writer from Natural Earth data, never by hand; a place's card closes on scroll, Escape, the sea or another place | why: his review point 3; hand-svg allows lib/worldmap.js for the same reason it allows lib/icon.js | held by: src/scripts/worldmap.js#Escape
 - Opening the phone menu keeps the country filter in the history entry | why: builder B's note, the menu used to wipe the filter on Back | held by: src/scripts/header.js#pushState({ ...(history.state || {})
 - In Who you will meet the heading is the first thing in the section on a phone and sits at the top of the words column on a desk | why: the About link landed on an empty photo frame with the heading 638px down the phone screen | held by: src/components/Team.astro#so the About link lands on
 - The certificate card catches a slow sheen and its seal lands like a stamp | why: his review point 6, the most credible block on the page | held by: src/styles/safety.css#sf-sheen

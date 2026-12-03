@@ -1,37 +1,44 @@
 #!/usr/bin/env node
-/* THE WORLD MAP DATA for "Countries we send to". Run by hand when the map must change:
+/* THE WORLD MAP DATA for "We send people worldwide". Run by hand when the map must change:
      node scripts/build-map.mjs
-   Reads world-atlas (Natural Earth, public domain) through topojson-client and d3-geo, projects it with Natural
-   Earth centred on 65 E so the Gulf and Sri Lanka sit in the middle, and writes src/data/world-map.json:
-   the land as one shape, a fine graticule, Sri Lanka and the six countries as their own shapes, each country's
-   centre point and box, and one arc from Sri Lanka to each country. Nothing here is drawn by hand: every
-   coordinate comes from the atlas. src/lib/worldmap.js turns this file into svg markup at build time.
-   Detail is kept where the map zooms (the Gulf and Sri Lanka) and thinned everywhere else, so the file stays small. */
+   Reads world-atlas (Natural Earth, public domain) through topojson-client and d3-geo, projects the whole world with
+   Natural Earth and writes src/data/world-map.json: the land as one shape (without Antarctica), a fine graticule,
+   Sri Lanka, the point each continent's pin stands on with the box the camera aims at, and one arc from Sri Lanka to
+   each continent. Nothing here is drawn by hand: every coordinate comes from the atlas or from a longitude and
+   latitude below. src/lib/worldmap.js turns this file into svg markup at build time. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { feature } from 'topojson-client';
 import { geoNaturalEarth1, geoPath, geoGraticule } from 'd3-geo';
 
 const atlas = f => JSON.parse(readFileSync(new URL(`../node_modules/world-atlas/${f}`, import.meta.url)));
 const land50 = atlas('land-50m.json'), c50 = atlas('countries-50m.json');
-const land = feature(land50, land50.objects.land);
+const landAll = feature(land50, land50.objects.land);
+const polys = (landAll.features ?? [landAll]).flatMap(f => f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates);
+const land = { type: 'MultiPolygon', coordinates: polys.filter(p => p[0].some(([, lat]) => lat > -60)) };
 const countries = feature(c50, c50.objects.countries).features;
 
-const KEYS = { kuwait: '414', qatar: '634', uae: '784', saudi: '682', oman: '512', bahrain: '048' };
+/* Each continent, and the Middle East on its own: where its pin stands, the box [west, south, east, north] the camera frames and how far its line bows
+   (a share of its length; above 0 bows north, below 0 south, over open sea). */
+const CONTINENTS = {
+  'middle-east': { at: [46, 24], box: [32, 12, 62, 40], bow: 0.2 },
+  asia: { at: [104, 38], box: [60, 5, 140, 60], bow: 0.22 },
+  europe: { at: [15, 50], box: [-10, 36, 40, 66], bow: 0.2 },
+  africa: { at: [20, 4], box: [-17, -34, 50, 36], bow: 0.16 },
+  australia: { at: [134, -25], box: [112, -44, 155, -10], bow: 0.22 },
+  'north-america': { at: [-100, 42], box: [-125, 12, -60, 65], bow: 0.27 },
+  'south-america': { at: [-59, -11], box: [-80, -54, -36, 12], bow: -0.24 },
+};
 const SRI_LANKA = '144';
 
-/* Projection: 1000 units from 20 W to 150 E along the equator. */
+/* Projection: the world 1000 units wide, cut in the Bering Strait so no land is split. */
 const W = 1000;
-const proj = geoNaturalEarth1().rotate([-65, 0]).scale(1).translate([0, 0]);
-const span = proj([150, 0])[0] - proj([-20, 0])[0];
-proj.scale(W / span);
-const x0 = proj([-20, 0])[0], yTop = proj([65, 66])[1], yBot = proj([65, -38])[1];
-proj.translate([-x0, -yTop]);
+const proj = geoNaturalEarth1().rotate([-11, 0]).scale(1).translate([0, 0]);
+const edge = proj([-168.99, 0])[0];
+proj.scale(W / (-2 * edge)).translate([W / 2, 0]);
+const yTop = proj([11, 80])[1], yBot = proj([11, -56])[1];
+proj.translate([W / 2, -yTop]);
 const H = Math.round(yBot - yTop);
-proj.clipExtent([[-20, -20], [W + 20, H + 20]]);
-
-/* the zoom window: where the camera goes, so detail is kept here */
-const [wx0, wy0] = proj([28, 36]), [wx1, wy1] = proj([84, 4]);
-const inWin = ([x, y]) => x > wx0 && x < wx1 && y > wy0 && y < wy1;
+proj.clipExtent([[-20, -120], [W + 20, H + 120]]);
 
 /* collect projected rings through a path context */
 const rings = geo => {
@@ -63,15 +70,11 @@ const area = r => { let s = 0; for (let i = 0; i < r.length; i++) { const [x1, y
 
 /* compact path: absolute points rounded, then written as relative steps so nothing drifts */
 const fmt = n => { const s = (Math.round(n * 10) / 10).toString(); return s.replace(/^(-?)0\./, '$1.'); };
-const encode = (rs, { fine = 0.025, coarse = 0.3, minArea = 1.5, closed = true } = {}) => rs.map(r => {
-  /* fine detail only for the points inside the zoom window, coarse for the rest of the same ring, so a continent
-     that merely touches the window does not carry fine detail all the way round */
-  const win = r.some(inWin);
-  const kc = dp(r, coarse), kf = win ? dp(r, fine) : kc;
-  const r10 = v => Math.round(v * 10) / 10;
-  let p = r.filter((q, i) => kc[i] || (kf[i] && inWin(q))).map(q => inWin(q) ? [r10(q[0]), r10(q[1])] : [Math.round(q[0]), Math.round(q[1])]);
+const encode = (rs, { tol = 0.35, minArea = 1, closed = true } = {}) => rs.map(r => {
+  const keep = dp(r, tol);
+  let p = r.filter((q, i) => keep[i]).map(q => q.map(v => Math.round(v * 10) / 10));
   p = p.filter((q, i, a) => !i || q[0] !== a[i - 1][0] || q[1] !== a[i - 1][1]);
-  if (closed && (p.length < 3 || (!win && area(p) < minArea))) return '';
+  if (closed && (p.length < 3 || area(p) < minArea)) return '';
   let d = `M${fmt(p[0][0])} ${fmt(p[0][1])}`, prev = p[0], body = '';
   for (let i = 1; i < p.length; i++) {
     const dx = fmt(p[i][0] - prev[0]), dy = fmt(p[i][1] - prev[1]);
@@ -84,25 +87,23 @@ const encode = (rs, { fine = 0.025, coarse = 0.3, minArea = 1.5, closed = true }
 const byId = id => countries.find(c => c.id === id);
 const path = geoPath(proj);
 const r1 = v => Math.round(v * 10) / 10;
-const shape = f => ({ d: encode(rings(f), { fine: 0.05, coarse: 0.05, minArea: 0 }), c: path.centroid(f).map(r1), b: path.bounds(f).flat().map(r1) });
+const shape = f => ({ d: encode(rings(f), { tol: 0.05, minArea: 0 }), c: path.centroid(f).map(r1), b: path.bounds(f).flat().map(r1) });
 
 const sl = shape(byId(SRI_LANKA));
-const out = { w: W, h: H, land: encode(rings(land)), grat: '', sl, countries: {}, arcs: {} };
+const out = { w: W, h: H, land: encode(rings(land)), grat: '', sl, continents: {}, arcs: {} };
 /* graticule every 15 degrees, as open lines */
-out.grat = encode(rings(geoGraticule().step([15, 15]).extent([[-30, -60], [175, 80]])()), { fine: 0.6, coarse: 0.6, closed: false });
+out.grat = encode(rings(geoGraticule().step([15, 15]).extent([[-168.9, -75], [190.9, 84]])()), { tol: 0.6, closed: false });
 
-for (const [k, id] of Object.entries(KEYS)) {
-  const s = shape(byId(id));
-  out.countries[k] = s;
-  /* an arc from Sri Lanka that bows north, its control point off the midpoint by a share of the distance */
-  const [ax, ay] = sl.c, [bx, by] = s.c, mx = (ax + bx) / 2, my = (ay + by) / 2, dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy);
+for (const [k, { at, box: [w, so, e, n], bow }] of Object.entries(CONTINENTS)) {
+  const c = proj(at).map(r1), mid = (w + e) / 2;
+  out.continents[k] = { c, b: [proj([w, (so + n) / 2])[0], proj([mid, n])[1], proj([e, (so + n) / 2])[0], proj([mid, so])[1]].map(r1) };
+  const [ax, ay] = sl.c, [bx, by] = c, mx = (ax + bx) / 2, my = (ay + by) / 2, dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy);
   let nx = -dy / L, ny = dx / L; if (ny > 0) { nx = -nx; ny = -ny; }
-  const bow = L * 0.28;
-  out.arcs[k] = `M${r1(ax)} ${r1(ay)}Q${r1(mx + nx * bow)} ${r1(my + ny * bow)} ${r1(bx)} ${r1(by)}`;
+  out.arcs[k] = `M${r1(ax)} ${r1(ay)}Q${r1(mx + nx * bow * L)} ${r1(my + ny * bow * L)} ${r1(bx)} ${r1(by)}`;
 }
 
 const json = JSON.stringify(out);
 writeFileSync(new URL('../src/data/world-map.json', import.meta.url), json + '\n');
 console.log(`world-map.json ${(json.length / 1024).toFixed(1)} KB, ${W}x${H}, land ${(out.land.length / 1024).toFixed(1)} KB, graticule ${(out.grat.length / 1024).toFixed(1)} KB`);
-for (const [k, s] of Object.entries(out.countries)) console.log(`  ${k.padEnd(8)} centre ${s.c.join(',')}  box ${s.b.join(',')}  ${s.d.length} chars`);
+for (const [k, s] of Object.entries(out.continents)) console.log(`  ${k.padEnd(14)} pin ${s.c.join(',')}  box ${s.b.join(',')}`);
 console.log(`  sri lanka centre ${sl.c.join(',')}`);

@@ -1,8 +1,8 @@
-// COUNTRIES WE SEND TO: the map camera and the country cards. No library, no history entry of its own.
-// Press a country (button, pin or shape): the camera glides and zooms so that country sits at the focus point,
-// the country glows and its card pops out of that point. Another country, Escape, the empty map or scrolling
+// WE SEND PEOPLE WORLDWIDE: the map camera and the continent cards. No library, no history entry of its own.
+// Press a continent (button, pin or name): the camera glides and zooms so that continent sits at the focus point,
+// its pin glows and its card pops out of that point. Another continent, Escape, the empty map or scrolling
 // about a third of a screen away puts the card back into its spot and eases the map back out to the world.
-// The card's "See jobs in ..." link belongs to jobs.js (data-country-tile). Reduced motion: same states, no glide.
+// The card's "See open jobs" link belongs to jobs.js (data-show-all). Reduced motion: same states, no glide.
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const sec = $('[data-wm]');
@@ -16,23 +16,19 @@ if (sec) {
   const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   Object.values(cards).forEach(c => { c.hidden = true; });
 
-  let open = null, base = 0, raf = 0, popTimer = 0;
+  let open = null, base = 0, landBy = 0, raf = 0, popTimer = 0;
   const geo = () => {
-    const W = stage.clientWidth, H = stage.clientHeight, s = Math.max(W / meta.w, H / meta.h);
+    const W = stage.clientWidth, H = stage.clientHeight, s = Math.min(W / meta.w, H / meta.h);
     return { W, H, s, ox: (W - meta.w * s) / 2, oy: (H - meta.h * s) / 2, wide: W >= 600 };
   };
-  /* at rest the map frames the route: the Gulf on one side, Sri Lanka on the other */
-  const home = (() => {
-    const cs = Object.values(meta.c).map(v => v.c), gx = cs.reduce((a, c) => a + c[0], 0) / cs.length, gy = cs.reduce((a, c) => a + c[1], 0) / cs.length;
-    return [(gx + meta.sl[0]) / 2, (gy + meta.sl[1]) / 2];
-  })();
-  const rest = () => ({ cx: home[0], cy: home[1], k: geo().wide ? 1.5 : 1.35, fx: 0.5, fy: 0.5 });
+  /* at rest the whole world is in the frame */
+  const rest = () => ({ cx: meta.w / 2, cy: meta.h / 2, k: 1, fx: 0.5, fy: 0.5 });
   /* the focus point: left of centre on a wide map so the card fits beside it, high on a phone so the card fits under it */
   const target = k => {
     const g = geo(), { c, b } = meta.c[k];
     const ext = Math.max(b[2] - b[0], b[3] - b[1], 9);
-    const D = (g.wide ? 0.34 : 0.3) * Math.min(g.W, g.H);
-    const z = Math.min(6, Math.max(2.4, D / (g.s * ext)));
+    const D = (g.wide ? 0.8 : 0.62) * Math.min(g.W, g.H);
+    const z = Math.min(3, Math.max(1.5, D / (g.s * ext)));
     return g.wide ? { cx: c[0], cy: c[1], k: z, fx: 0.36, fy: 0.5 } : { cx: c[0], cy: c[1], k: z, fx: 0.5, fy: 0.3 };
   };
   let cur = rest();
@@ -63,7 +59,7 @@ if (sec) {
     const cw = card.offsetWidth, ch = card.offsetHeight;
     let left, top;
     if (g.wide) {
-      left = fx + 44; if (left + cw > g.W - 16) left = fx - 44 - cw;
+      left = fx + 68; if (left + cw > g.W - 16) left = fx - 68 - cw;   /* clear of the pin's name */
       top = Math.min(Math.max(fy - ch / 2, 16), g.H - ch - 16);
     } else { left = 12; top = g.H - 12 - ch; }
     card.style.left = left + 'px'; card.style.top = top + 'px';
@@ -99,6 +95,7 @@ if (sec) {
     let d = 0;
     if (r.top < top || r.bottom > bottom) d = r.top - top; /* top aligned, so the phone list under the map stays in reach */
     base = scrollY + d;
+    landBy = Math.abs(d) > 1 ? performance.now() + 1200 : 0;   /* the page's own glide to the map is not the visitor scrolling away */
     if (Math.abs(d) > 1) scrollTo({ top: base, behavior: still() ? 'auto' : 'smooth' });
   };
 
@@ -139,7 +136,12 @@ if (sec) {
   });
   $$('[data-wm-close]', sec).forEach(b => b.addEventListener('click', () => close(true)));
   addEventListener('keydown', e => { if (e.key === 'Escape' && open) close(sec.contains(document.activeElement)); });
-  addEventListener('scroll', () => { if (open && Math.abs(scrollY - base) > innerHeight / 3) close(); }, { passive: true });
+  addEventListener('scroll', () => {
+    if (!open) return;
+    const far = Math.abs(scrollY - base);
+    if (far < 4) landBy = 0;
+    if (far > innerHeight / 3 && performance.now() > landBy) close();
+  }, { passive: true });
   let rz = 0;
   addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => {
     cancelAnimationFrame(raf); cur = open ? target(open) : rest(); apply(cur); if (open) place(cards[open], cur); }); });

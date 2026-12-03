@@ -5,30 +5,31 @@
 import map from '../data/world-map.json';
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const pin = (k, [x, y], i) =>
+/* where a name stands by its pin, clear of the lines, of Sri Lanka's name and of its neighbours on a phone */
+const spot = k => k === 'middle-east' ? 'x="-11" y="4" text-anchor="end"' : `y="${k === 'asia' || k === 'europe' ? -13 : 23}" text-anchor="middle"`;
+const pin = (k, [x, y], i, name) =>
   `<g class="wm-pin" data-wm-pin="${k}" transform="translate(${x} ${y})" style="--i:${i}"><g class="wm-pz">` +
-  `<circle class="wm-hit" r="22"></circle><circle class="wm-pulse" r="5"></circle><circle class="wm-dot" r="5"></circle></g></g>`;
+  `<circle class="wm-hit" r="22"></circle><circle class="wm-pulse" r="5"></circle><circle class="wm-dot" r="5"></circle><text class="wm-plabel" ${spot(k)}>${esc(name)}</text></g></g>`;
 
 export const worldMap = (order, names) => {
   const { w, h } = map;
-  const shapes = order.map(k => `<path class="wm-c" data-wm-shape="${k}" d="${map.countries[k].d}"><title>${esc(names[k])}</title></path>`).join('');
   const arcs = order.map((k, i) => `<path class="wm-arc" data-wm-arc="${k}" pathLength="1" style="--i:${i}" d="${map.arcs[k]}"></path>`).join('');
-  const pins = order.map((k, i) => pin(k, map.countries[k].c, i)).join('');
+  const pins = order.map((k, i) => pin(k, map.continents[k].c, i, names[k])).join('');
   const [sx, sy] = map.sl.c;
-  return `<svg class="wm-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">` +
+  return `<svg class="wm-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">` +
     `<rect class="wm-sea" data-wm-sea x="${-w}" y="${-h}" width="${w * 3}" height="${h * 3}"></rect>` +
     `<g class="wm-cam">` +
     `<path class="wm-grat" d="${map.grat}"></path>` +
     `<path class="wm-land" d="${map.land}"></path>` +
     `<path class="wm-sl" d="${map.sl.d}"></path>` +
-    shapes + `<g class="wm-arcs">${arcs}</g>` + pins +
+    `<g class="wm-arcs">${arcs}</g>` + pins +
     `<g class="wm-home" transform="translate(${sx} ${sy})"><g class="wm-pz"><circle class="wm-hring" r="11"></circle><circle class="wm-hdot" r="5.5"></circle>` +
     `<text class="wm-hlabel" x="16" y="5">Sri Lanka</text></g></g>` +
     `</g></svg>`;
 };
 
-/* The numbers the script needs to aim the camera: the view box, each country's centre and box. */
+/* The numbers the script needs to aim the camera: the view box, each continent's pin and box. */
 export const mapMeta = order => ({
   w: map.w, h: map.h, sl: map.sl.c,
-  c: Object.fromEntries(order.map(k => [k, { c: map.countries[k].c, b: map.countries[k].b }])),
+  c: Object.fromEntries(order.map(k => [k, { c: map.continents[k].c, b: map.continents[k].b }])),
 });

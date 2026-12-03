@@ -303,13 +303,13 @@ for (const [size, viewport, touch] of SIZES) {
     await fresh(); await toMap(); await press(`[data-wm-country="${k}"]`); await page.waitForTimeout(1400);
     const h0 = await page.evaluate(() => history.length);
     /* a card that never shows its link is a FAIL with its reason, never a crash that hides every later check */
-    try { await press(`[data-wm-card="${k}"] [data-country-tile]`); } catch (e) { ok(`${size}: See jobs in ${k} can be pressed once its card is open`, false, String(e.message).split('\n')[0]); continue; }
+    try { await press(`[data-wm-card="${k}"] [data-show-all]`); } catch (e) { ok(`${size}: See open jobs in ${k} can be pressed once its card is open`, false, String(e.message).split('\n')[0]); continue; }
     await page.waitForTimeout(400);
     const h1 = await page.evaluate(() => history.length), s = await st(), seen = await page.evaluate(() => { const r = document.querySelector('#jobs').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; });
     await back(); const b1 = await st(); await back();
     /* a tab keeps at most 50 entries, so after the long walk the count is read only while there is room; Back once
        undoing the filter and Back twice leaving prove exactly one entry either way */
-    ok(`${size}: See jobs in ${k} adds one history entry, shows only its jobs, Back once undoes it, Back twice leaves`, (h0 >= 50 || h1 - h0 === 1) && s.hash === '#jobs' && seen && s.filter && s.jobs.length >= 1 && s.jobs.every(c => c === k) && !b1.filter && b1.jobs.length === 6 && left(), JSON.stringify({ entries: h0 >= 50 ? 'history full at 50' : h1 - h0, s, seen, b1, left: left() }));
+    ok(`${size}: See open jobs in ${k} adds one history entry, lands on all the jobs, Back once undoes it, Back twice leaves`, (h0 >= 50 || h1 - h0 === 1) && s.hash === '#jobs' && seen && !s.filter && s.jobs.length === 6 && !b1.filter && b1.jobs.length === 6 && left(), JSON.stringify({ entries: h0 >= 50 ? 'history full at 50' : h1 - h0, s, seen, b1, left: left() }));
   }
 
   /* 10. THE STAGES play by themselves in view, stop for good once a tab is pressed; prev, next, play; each tab its panel */
@@ -512,7 +512,7 @@ for (const w of [375, 390, 768, 1440]) {
   const menuBtn = await page.evaluate(() => { const b = document.querySelector('[data-menu-open]'); return !!b && b.checkVisibility() && b.getBoundingClientRect().width > 0; });
   const states = [['first load', async () => {}]];
   if (menuBtn) states.push(['menu open', async () => { await page.click('[data-menu-open]'); }]);
-  states.push(['map card open', async () => { await page.locator('[data-wm-country="uae"]').evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.click('[data-wm-country="uae"]'); await page.waitForTimeout(1500); }]);
+  states.push(['map card open', async () => { await page.locator('[data-wm-country="middle-east"]').evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' })); await page.click('[data-wm-country="middle-east"]'); await page.waitForTimeout(1500); }]);
   states.push(['form step 2', async () => page.evaluate(() => document.querySelectorAll('[data-step]').forEach(s => { s.hidden = s.dataset.step !== '2'; }))]);
   states.push(['form summary', async () => page.evaluate(() => document.querySelectorAll('[data-step]').forEach(s => { s.hidden = s.dataset.step !== 'done'; }))]);
   for (const [name, act] of states) {
