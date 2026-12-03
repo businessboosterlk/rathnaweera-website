@@ -1,6 +1,14 @@
 /* HERO (prefix hero-). Words rise line by line, then the chip, the lead and the buttons; the globe turns on its own
    and the plane flies only with the scroll. Without JavaScript or with reduced motion everything is simply there. */
 .hero-s{position:relative;display:grid;gap:8px;padding-block:30px 104px;overflow-x:clip;overflow-clip-margin:0}
+/* The landscape stands behind the globe. On a phone and tablet it fades up into the white page under the words; on a
+   desk it runs the full width and stays faintly visible behind them. Its foot melts into the warm ground of the next
+   section (.hero-s::after), so no hard edge shows beside the navy strip. */
+.hero-scene{position:absolute;inset:auto 0 0;height:calc(min(100vw,470px) + 40px);z-index:0;pointer-events:none;animation:hero-fade 1.4s var(--ease) both;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 34%);mask-image:linear-gradient(180deg,transparent 0,#000 34%)}
+.hero-scene img{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.hero-s::after{content:"";position:absolute;inset:auto 0 0;height:150px;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(247,245,239,0) 0,rgba(247,245,239,.16) 25%,rgba(247,245,239,.5) 50%,rgba(247,245,239,.85) 75%,var(--warm) 96%)}
 .hero-copy{position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 
 .hero-chip{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:4px 9px;max-width:100%;margin:0 0 22px;padding:8px 12px 8px 10px;border:1px solid rgba(200,152,42,.5);border-radius:var(--r-sm);
@@ -29,7 +37,7 @@
 @keyframes hero-in{from{opacity:0;transform:translate3d(0,16px,0)}}
 
 /* The art: a square box, sized in container units so the ring, the globe and the plane share one scale. */
-.hero-art{position:relative;container-type:inline-size;width:min(100%,470px);aspect-ratio:1;margin:-4% auto -6%;animation:hero-fade 1.2s var(--ease) .2s both}
+.hero-art{position:relative;z-index:1;container-type:inline-size;width:min(100%,470px);aspect-ratio:1;margin:-4% auto -6%;animation:hero-fade 1.2s var(--ease) .2s both}
 /* Only the globe grows in; the plane's box never moves until the visitor scrolls. */
 .hero-globe{animation:hero-grow 1.5s var(--ease) .2s both}
 @keyframes hero-fade{from{opacity:0}}
@@ -62,13 +70,22 @@ html:not(.js) .hero-tex,.no-gl .hero-tex{background-image:var(--earth);animation
   .hero-actions{display:flex;flex-wrap:wrap;width:auto;gap:14px}
   .hero-actions .btn{padding-inline:28px}
   .hero-art{width:min(100%,560px)}
+  .hero-scene{height:590px}
 }
 @media (min-width:1100px){
   .hero-s{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);align-items:center;gap:clamp(32px,4vw,80px);
     min-height:min(760px,calc(100svh - 170px));padding-block:clamp(28px,3vw,56px) clamp(112px,9vw,150px)}
+  .hero-s::after{height:230px}
+  .hero-scene{--fade:linear-gradient(90deg,rgba(0,0,0,.24) 0,rgba(0,0,0,.24) 28%,rgba(0,0,0,.29) 39%,rgba(0,0,0,.42) 47%,rgba(0,0,0,.78) 56%,#000 64%);
+    inset:0;height:auto;-webkit-mask-image:var(--fade);mask-image:var(--fade)}
+  .hero-scene img{object-position:0 100%}
+  .hero-lead,.hero-call{color:#1d2c42}   /* darker than --muted: the photo shows behind these words */
+  .hero-actions .btn.outline:not(:hover){background:rgba(255,255,255,.82)}
   .hero-chip{margin-bottom:30px;display:flex;flex-wrap:wrap;align-items:center}
   .hero-chip > .ic{margin-top:0}
   .hero-h1{margin-bottom:28px}
   .hero-lead{margin-bottom:36px}
   .hero-art{width:min(100%,680px);margin:-6% 0 -8% auto}
 }
+/* a narrow desk: the picture slides left so the sun clears the globe */
+@media (min-width:1100px) and (max-width:1360px){.hero-scene{left:-9%}}

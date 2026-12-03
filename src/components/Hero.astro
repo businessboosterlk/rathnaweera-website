@@ -11,12 +11,14 @@ import { img } from '../lib/img.js';
 import { ORBIT, pose, vars } from '../scripts/hero.js';
 import '../styles/hero.css';
 const plane = img('hero-plane');
+const scene = img('hero-scene');   // the lake and hill village at sunrise, behind the globe
 const words = 'Work abroad with a licensed Sri Lankan agency.'.split(' ');
 const earth = url('assets/earth.webp');
 const o = ORBIT;
 const art = `${vars(pose(o.a0))};--ocx:${o.cx};--ocy:${o.cy};--orx:${o.rx};--ory:${o.ry};--otilt:${o.tilt}deg;--earth:url(${earth})`;
 ---
 <section class="hero hero-s frame" aria-labelledby="hero-h" data-hero>
+  {scene && <div class="hero-scene" aria-hidden="true"><Picture src={scene} formats={['avif']} fallbackFormat="webp" quality={46} widths={[900, 1300, 1600]} sizes="(min-width: 1100px) 100vw, 1200px" alt="" loading="eager" fetchpriority="high" /></div>}
   <div class="hero-copy">
     <p class="hero-chip"><Icon name="shield" /><span>SLBFE licence <Ph t="SLBFE licence no. from Janaka's certificate" /></span> <a class="textlink" href={SITE.registerUrl} target="_blank" rel="noopener">Check it<Icon name="external" /></a></p>
     <h1 id="hero-h" class="hero-h1">{words.map((w, i) => <><span class="hero-w"><span style={`--w:${i}`}>{w}</span></span>{i < words.length - 1 ? ' ' : ''}</>)}</h1>
